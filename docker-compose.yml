@@ -1,0 +1,15 @@
+
+services:
+  api:
+    build: .
+    container_name: digital-financial-infrastructure
+    ports:
+      - "8000:8000"
+    environment:
+      DB_PATH: /app/data/financial_infrastructure.db
+    volumes:
+      - financial_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  financial_data:

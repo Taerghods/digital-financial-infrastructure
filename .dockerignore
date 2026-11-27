@@ -1,0 +1,15 @@
+.git
+.gitignore
+.venv
+venv
+__pycache__
+*.py[cod]
+*.bak
+.pytest_cache
+.coverage
+htmlcov
+.env
+.env.*
+*.db
+*.sqlite3
+tests
