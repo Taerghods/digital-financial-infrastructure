@@ -1,15 +1,31 @@
-.git
-.gitignore
+#dockerignore
+# Python
+__pycache__
+**/__pycache__
+.pytest_cache
 .venv
 venv
-__pycache__
-*.py[cod]
-*.bak
-.pytest_cache
-.coverage
-htmlcov
+tests
+docs
+
+# Environment
 .env
 .env.*
+!.env.example
+
+# Local databases and backups
 *.db
+*.sqlite
 *.sqlite3
-tests
+
+
+# Test and coverage artifacts
+.coverage
+htmlcov
+
+# IDE and OS
+.idea
+
+# Git
+.git
+.github

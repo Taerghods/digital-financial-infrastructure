@@ -9,8 +9,8 @@ from app.schemas import WalletCreate, TransferRequest
 
 
 router = APIRouter(
-    prefix="/cbdc",
-    tags=["CBDC Wallet and Ledger"],
+    prefix="/wallets",
+    tags=["Digital Wallet and Ledger"],
 )
 
 
@@ -58,7 +58,7 @@ def insert_ledger_entry(conn, operation_id, wallet_id, entry_type, amount):
         )
 
 
-@router.post("/wallets")
+@router.post("")
 def create_wallet(data: WalletCreate):
     try:
         with get_connection() as conn:
@@ -84,7 +84,7 @@ def create_wallet(data: WalletCreate):
     }
 
 
-@router.get("/wallets/{wallet_id}")
+@router.get("/{wallet_id}")
 def get_wallet(wallet_id: str):
     with get_connection() as conn:
         wallet = conn.execute(
@@ -242,7 +242,7 @@ def transfer(data: TransferRequest):
         conn.close()
 
 
-@router.get("/wallets/{wallet_id}/ledger")
+@router.get("/{wallet_id}/ledger")
 def get_ledger(wallet_id: str):
     with get_connection() as conn:
         wallet = conn.execute(

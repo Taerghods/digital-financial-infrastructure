@@ -38,9 +38,9 @@ def test_asset_transaction(client):
     assert response.json()["risk_score"] == 40
 
 
-def test_create_cbdc_wallet(client):
+def test_create_digital_wallet(client):
     response = client.post(
-        "/cbdc/wallets",
+        "/wallets",
         json={
             "wallet_id": "test-wallet-001",
             "owner": "test-user",
@@ -86,8 +86,8 @@ def test_knowledge_document(client):
         "/knowledge/documents",
         json={
             "title": "Digital Currency",
-            "content": "Central bank digital currency and payment infrastructure",
-            "category": "CBDC",
+            "content": "Digital currency and payment infrastructure",
+            "category": "digital_currency",
         },
     )
 
@@ -116,8 +116,8 @@ def test_duplicate_wallet_returns_409(client):
         "owner": "test-user",
     }
 
-    first = client.post("/cbdc/wallets", json=payload)
-    second = client.post("/cbdc/wallets", json=payload)
+    first = client.post("/wallets", json=payload)
+    second = client.post("/wallets", json=payload)
 
     assert first.status_code == 200
     assert second.status_code == 409
@@ -160,7 +160,7 @@ def test_successful_wallet_transfer(client):
 
     for wallet_id in (sender_wallet, receiver_wallet):
         response = client.post(
-            "/cbdc/wallets",
+            "/wallets",
             json={
                 "wallet_id": wallet_id,
                 "owner": "test-user",
@@ -182,7 +182,7 @@ def test_successful_wallet_transfer(client):
         "amount": 30,
     }
 
-    response = client.post("/cbdc/transfers", json=payload)
+    response = client.post("/wallets/transfers", json=payload)
 
     assert response.status_code == 200
     assert response.json()["status"] == "completed"
@@ -216,14 +216,14 @@ def test_duplicate_transfer_returns_409(client):
         "amount": 30,
     }
 
-    response = client.post("/cbdc/transfers", json=payload)
+    response = client.post("/wallets/transfers", json=payload)
 
     assert response.status_code == 409
 
 
 def test_insufficient_wallet_balance_returns_400(client):
     response = client.post(
-        "/cbdc/transfers",
+        "/wallets/transfers",
         json={
             "operation_id": "transfer-operation-002",
             "sender_wallet": "transfer-sender-001",
@@ -252,35 +252,33 @@ def test_security_rejects_invalid_api_key(client, monkeypatch):
         "/security/events",
         headers={
             "X-API-Key": "wrong-key",
-            "X-API-Role": "security_admin",
         },
     )
 
     assert response.status_code == 401
 
 
-def test_security_rejects_invalid_role(client, monkeypatch):
+def test_security_ignores_client_supplied_role(client, monkeypatch):
     monkeypatch.setenv("SECURITY_API_KEY", "test-secret-key")
 
     response = client.get(
         "/security/events",
         headers={
             "X-API-Key": "test-secret-key",
-            "X-API-Role": "regular_user",
+            "X-API-Role": "untrusted-client-claim",
         },
     )
 
-    assert response.status_code == 403
+    assert response.status_code == 200
 
 
-def test_security_accepts_valid_api_key_and_role(client, monkeypatch):
+def test_security_accepts_valid_api_key(client, monkeypatch):
     monkeypatch.setenv("SECURITY_API_KEY", "test-secret-key")
 
     response = client.post(
         "/security/events",
         headers={
             "X-API-Key": "test-secret-key",
-            "X-API-Role": "security_admin",
         },
         json={
             "actor": "test-admin",
@@ -315,7 +313,6 @@ def test_security_events_accepts_valid_authentication(client, monkeypatch):
 
     headers = {
         "X-API-Key": "test-secret-key",
-        "X-API-Role": "security_admin",
     }
 
     events_response = client.get("/security/events", headers=headers)

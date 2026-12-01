@@ -1,133 +1,176 @@
 # Digital Financial Infrastructure Lab
 
-A collection of Python backend prototypes exploring
-digital financial infrastructure and emerging technologies
-in banking.
+**An independent backend engineering project exploring selected digital-finance workflows.**
 
-The repository focuses on five areas:
+A Python and FastAPI project demonstrating backend engineering patterns for digital asset monitoring, digital wallets and ledgers, payment-event processing, API security, and financial knowledge retrieval.
 
-1. Digital Asset Transaction Monitoring
-2. CBDC Wallet and Ledger Prototype
-3. Blockchain Payment Event Reconciliation
-4. Financial API Security and Risk Signals
-5. Banking Knowledge Retrieval API
+> **Project status:** Educational prototype. This is not a production financial platform, a live payment network, a blockchain analytics product, or a regulatory/compliance solution.
 
-## Motivation
+## Features
 
-This project explores selected technical concepts related to
-digital assets, central bank digital currencies, payment
-infrastructure, financial API security, and banking
-knowledge management.
-
-It is developed as an independent technical learning project.
+| Module | Implemented capabilities |
+|---|---|
+| Digital Asset Monitoring | Transaction intake, persistence, filtering, and rule-based risk scoring |
+| Digital Wallet & Ledger | Wallet creation, simulated transfers, integer minor-unit accounting, and paired debit/credit ledger entries |
+| Payment Reconciliation | Payment-event intake, persistence, and status workflow |
+| Financial API Security | API-key-protected endpoints, security-event logging, and severity summaries |
+| Financial Knowledge Retrieval | Document storage and keyword-overlap search |
 
 ## Technology Stack
 
 - Python 3.12
-- FastAPI
-- SQLite
-- Pydantic
-- Pytest
-- Docker
+- FastAPI, Uvicorn, and Pydantic v2
+- SQLite with parameterized SQL
+- Decimal validation and integer minor-unit storage
+- Pytest, HTTPX, and pytest-cov
+- Docker and Docker Compose
+
+## Architecture
+
+```text
+HTTP Client
+    |
+    v
+FastAPI Application
+    |
+    +-- /assets  -> Digital asset monitoring
+    +-- /wallets -> Digital wallet and ledger
+    +-- /payments -> Payment-event processing
+    +-- /security -> Protected security endpoints
+    +-- /knowledge -> Financial document retrieval
+    |
+    v
+SQLite Database
+```
+
+Further details:
+
+- [Architecture](docs/architecture.md)
+- [Domain Coverage](docs/domain-coverage.md)
+- [Project Limitations](docs/limitations.md)
 
 ## Getting Started
 
-Clone the repository:
+### 1. Clone the repository
 
-    git clone YOUR_REPOSITORY_URL
-    cd digital-financial-infrastructure
+```bash
+git clone https://github.com/Taerghods/digital-financial-infrastructure.git
+cd digital-financial-infrastructure
+```
 
-Create a virtual environment:
+### 2. Create and activate a virtual environment
 
-    python -m venv .venv
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
 
-Activate it on Linux or macOS:
+Windows PowerShell:
 
-    source .venv/bin/activate
+```powershell
+.venv\Scripts\Activate.ps1
+```
 
-Activate it on Windows:
+### 3. Install dependencies
 
-    .venv\Scripts\activate
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
 
-Install dependencies:
+### 4. Configure environment variables
 
-    pip install -r requirements-dev.txt
+Linux / macOS:
 
-Run the application:
+```bash
+export DB_PATH=financial_infrastructure.db
+export SECURITY_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+```
 
-    uvicorn app.main:app --reload
+Windows PowerShell:
 
-Open API documentation:
+```powershell
+$env:DB_PATH = "financial_infrastructure.db"
+$env:SECURITY_API_KEY = (python -c "import secrets; print(secrets.token_urlsafe(32))")
+```
 
-    http://127.0.0.1:8000/docs
+The API key is required by the `/security` endpoints. These endpoints fail closed with HTTP 503 when the key is not configured.
 
+Never commit real API keys, `.env` files, or local database files.
 
-## Running with Docker
+### 5. Run the application
 
-Build the image:
+```bash
+uvicorn app.main:app --reload
+```
 
-    docker build -t digital-financial-infrastructure .
+- API root: http://127.0.0.1:8000/
+- Health check: http://127.0.0.1:8000/health
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
 
-Run the application with persistent SQLite storage:
+## Run with Docker Compose
 
-    docker volume create financial-infrastructure-data
+```bash
+export SECURITY_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+docker compose up --build -d
+docker compose ps
+docker compose logs -f api
+```
 
-    docker run -d \
-        --name financial-infrastructure \
-        -p 8000:8000 \
-        -v financial-infrastructure-data:/app/data \
-        digital-financial-infrastructure
+The SQLite database is stored in a named Docker volume.
 
-Check container status:
+Stop the service:
 
-    docker ps
+```bash
+docker compose down
+```
 
-View application logs:
+Use `docker compose down -v` only if you intentionally want to delete the persisted database volume.
 
-    docker logs financial-infrastructure
+## API Overview
 
-Stop the container:
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/` | Project metadata |
+| GET | `/health` | Application and database health |
+| POST, GET | `/assets/transactions` | Create and list asset transactions |
+| GET | `/assets/transactions/{tx_hash}` | Retrieve a transaction |
+| POST | `/wallets` | Create a digital wallet |
+| GET | `/wallets/{wallet_id}` | Retrieve wallet balance |
+| POST | `/wallets/transfers` | Transfer funds between wallets |
+| GET | `/wallets/{wallet_id}/ledger` | Retrieve ledger entries |
+| POST, GET | `/payments/events` | Create and list payment events |
+| GET | `/payments/events/{event_id}` | Retrieve a payment event |
+| POST | `/payments/events/{event_id}/reconcile` | Move an event to review |
+| POST | `/knowledge/documents` | Store a knowledge document |
+| GET | `/knowledge/search?q=...` | Search documents by keyword |
+| GET | `/knowledge/documents/{document_id}` | Retrieve a document |
 
-    docker stop financial-infrastructure
+The `/security` endpoints require the `X-API-Key` request header.
 
-## Configuration
+## Example Request
 
-The application reads `DB_PATH` and `SECURITY_API_KEY` from environment
-variables. `.env.example` is a template only; the application does not
-automatically load `.env`. Export variables in your shell or configure them
-in your deployment environment. Never commit real secrets.
+Create a digital wallet:
 
-Example:
+```bash
+curl -X POST http://127.0.0.1:8000/wallets \
+  -H "Content-Type: application/json" \
+  -d '{"wallet_id":"wallet-alice","owner":"alice"}'
+```
 
-    export SECURITY_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
-    export DB_PATH="financial_infrastructure.db"
+## Tests and Quality Checks
 
-The security module is a demonstration of a shared API key check. Its
-`X-API-Role` header is not a substitute for identity-backed authorization.
-The other business endpoints are not authenticated in this prototype.
+```bash
+pytest -v --cov=app --cov-report=term-missing
+python -m compileall -q app tests
+python -m pip check
+```
 
-## Running Tests
+GitHub Actions runs tests, coverage, compilation, and dependency checks on pushes and pull requests targeting `main`.
 
-    pytest -v
+## Project Scope
 
-Run coverage:
+This independent educational project focuses on API design, data persistence, validation, transaction handling, security controls, automated testing, and containerization.
 
-    pytest --cov=app --cov-report=term-missing --cov-report=html
-
-Run static syntax and dependency checks:
-
-    python -m compileall -q app tests
-    pip check
-
-## Project Status
-
-Educational prototype.
-
-Some integrations and security controls are intentionally
-left as future development tasks. See docs/limitations.md.
-
-## Disclaimer
-
-This repository is not a production banking system,
-a real CBDC implementation, a blockchain surveillance
-platform, or a compliance certification tool.
+It demonstrates selected backend workflows and does not claim production readiness or completed legal, economic, or regulatory research.

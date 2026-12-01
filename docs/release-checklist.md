@@ -1,7 +1,8 @@
 # Release Checklist
 
-Before publishing a release:
+Before publishing a public GitHub repository or tagged release:
 
+- [ ] Review the README and confirm every claimed feature exists.
 - [ ] Run `pytest -v`.
 - [ ] Run `pytest --cov=app --cov-report=term-missing`.
 - [ ] Run `python -m compileall -q app tests`.
@@ -9,8 +10,8 @@ Before publishing a release:
 - [ ] Build the Docker image.
 - [ ] Start the container with a named persistent volume.
 - [ ] Verify `/health` reports both API and database readiness.
-- [ ] Create test records, restart the container, and verify records remain.
-- [ ] Set a unique strong `SECURITY_API_KEY` in the deployment environment.
-- [ ] Do not publish `.env`, database files, backups, or local IDE settings.
+- [ ] Confirm `.env`, secrets, database files, backups, and IDE settings are absent.
+- [ ] Review dependency updates and security advisories.
+- [ ] Confirm project limitations and educational disclaimer are visible.
 
 This checklist does not certify the prototype for production financial use.

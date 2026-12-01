@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from app.database import init_db
 from app.routers import (
     asset_monitoring,
-    cbdc_wallet,
+    digital_wallet,
     payment_reconciliation,
     api_security,
     knowledge_retrieval,
@@ -22,7 +22,7 @@ app = FastAPI(
     title="Digital Financial Infrastructure Lab",
     description=(
         "Educational prototypes for digital asset monitoring, "
-        "CBDC wallets, payment reconciliation, API security "
+        "Digital wallets, payment reconciliation, API security "
         "and banking knowledge retrieval."
     ),
     version="1.0.0",
@@ -30,7 +30,7 @@ app = FastAPI(
 )
 
 app.include_router(asset_monitoring.router)
-app.include_router(cbdc_wallet.router)
+app.include_router(digital_wallet.router)
 app.include_router(payment_reconciliation.router)
 app.include_router(api_security.router)
 app.include_router(knowledge_retrieval.router)
@@ -43,7 +43,7 @@ def home():
         "version": "1.0.0",
         "modules": [
             "digital-asset-monitoring",
-            "cbdc-wallet-ledger",
+            "digital-wallet-ledger",
             "payment-reconciliation",
             "financial-api-security",
             "banking-knowledge-retrieval",

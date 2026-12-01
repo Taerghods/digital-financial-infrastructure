@@ -1,4 +1,3 @@
-
 services:
   api:
     build: .
@@ -7,6 +6,7 @@ services:
       - "8000:8000"
     environment:
       DB_PATH: /app/data/financial_infrastructure.db
+      SECURITY_API_KEY: ${SECURITY_API_KEY:?Set SECURITY_API_KEY in your environment}
     volumes:
       - financial_data:/app/data
     restart: unless-stopped

@@ -1,4 +1,4 @@
-
+#gitignore
 # Python
 __pycache__/
 *.py[cod]
@@ -13,8 +13,13 @@ venv/
 
 # Local databases and backups
 *.db
+*.sqlite
 *.sqlite3
 *.bak
+.mypy_cache/
+.ruff_cache/
+data/
+Thumbs.db
 
 # Test and coverage artifacts
 .coverage
@@ -24,6 +29,3 @@ htmlcov/
 .idea/
 .vscode/
 .DS_Store
-
-# Git
-.git/

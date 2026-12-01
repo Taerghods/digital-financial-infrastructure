@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.database import migrate_wallet_amounts
 from app.routers.asset_monitoring import calculate_risk
-from app.routers.cbdc_wallet import (
+from app.routers.digital_wallet import (
     to_minor_units,
     from_minor_units,
     insert_ledger_entry,
@@ -31,7 +31,7 @@ def test_knowledge_search_returns_matching_documents(client):
     client.post(
         "/knowledge/documents",
         json={
-            "title": "CBDC Infrastructure",
+            "title": "Digital Currency Infrastructure",
             "content": "Digital currency payment infrastructure",
             "category": "coverage-test",
         },
@@ -241,12 +241,12 @@ def test_asset_list_rejects_invalid_parameters(client):
 
 
 # -------------------------
-# CBDC Wallet
+# Digital Wallet
 # -------------------------
 
 def create_test_wallet(client, wallet_id):
     response = client.post(
-        "/cbdc/wallets",
+        "/wallets",
         json={
             "wallet_id": wallet_id,
             "owner": "coverage-test",
@@ -273,20 +273,20 @@ def test_amount_conversion_rejects_more_than_two_decimals():
 def test_get_wallet_success(client):
     create_test_wallet(client, "coverage-wallet-001")
 
-    response = client.get("/cbdc/wallets/coverage-wallet-001")
+    response = client.get("/wallets/coverage-wallet-001")
 
     assert response.status_code == 200
     assert response.json()["balance"] == "0.00"
 
 
 def test_get_wallet_not_found(client):
-    response = client.get("/cbdc/wallets/not-existing-wallet")
+    response = client.get("/wallets/not-existing-wallet")
     assert response.status_code == 404
 
 
 def test_transfer_rejects_same_wallet(client):
     response = client.post(
-        "/cbdc/transfers",
+        "/wallets/transfers",
         json={
             "operation_id": "coverage-same-wallet",
             "sender_wallet": "same-wallet",
@@ -302,7 +302,7 @@ def test_transfer_rejects_missing_wallet(client):
     create_test_wallet(client, "coverage-existing-wallet")
 
     response = client.post(
-        "/cbdc/transfers",
+        "/wallets/transfers",
         json={
             "operation_id": "coverage-missing-wallet",
             "sender_wallet": "coverage-existing-wallet",
@@ -327,7 +327,7 @@ def test_transfer_rejects_inactive_wallet(client):
         )
 
     response = client.post(
-        "/cbdc/transfers",
+        "/wallets/transfers",
         json={
             "operation_id": "coverage-inactive-transfer",
             "sender_wallet": "coverage-inactive-sender",
@@ -341,7 +341,7 @@ def test_transfer_rejects_inactive_wallet(client):
 
 def test_get_wallet_ledger_success(client):
     response = client.get(
-        "/cbdc/wallets/transfer-sender-001/ledger"
+        "/wallets/transfer-sender-001/ledger"
     )
 
     assert response.status_code == 200
@@ -351,7 +351,7 @@ def test_get_wallet_ledger_success(client):
 
 def test_get_wallet_ledger_not_found(client):
     response = client.get(
-        "/cbdc/wallets/not-existing-wallet/ledger"
+        "/wallets/not-existing-wallet/ledger"
     )
 
     assert response.status_code == 404
@@ -579,14 +579,14 @@ def test_wallet_transfer_rolls_back_on_unexpected_error(
     client, monkeypatch, error
 ):
     from app.database import get_connection
-    import app.routers.cbdc_wallet as wallet_module
+    import app.routers.digital_wallet as wallet_module
 
     sender_id = "rollback-sender-" + type(error).__name__
     receiver_id = "rollback-receiver-" + type(error).__name__
 
     for wallet_id in (sender_id, receiver_id):
         response = client.post(
-            "/cbdc/wallets",
+            "/wallets",
             json={
                 "wallet_id": wallet_id,
                 "owner": "rollback-test",
@@ -621,7 +621,7 @@ def test_wallet_transfer_rolls_back_on_unexpected_error(
     }
 
     with pytest.raises(type(error)):
-        client.post("/cbdc/transfers", json=payload)
+        client.post("/wallets/transfers", json=payload)
 
     with get_connection() as conn:
         sender = conn.execute(
@@ -672,7 +672,7 @@ def test_duplicate_transfer_is_rejected_before_balance_check(client):
         "amount": 10,
     }
 
-    first = client.post("/cbdc/transfers", json=payload)
+    first = client.post("/wallets/transfers", json=payload)
     assert first.status_code == 200
 
     with get_connection() as conn:
@@ -681,7 +681,7 @@ def test_duplicate_transfer_is_rejected_before_balance_check(client):
             (sender,),
         )
 
-    retry = client.post("/cbdc/transfers", json=payload)
+    retry = client.post("/wallets/transfers", json=payload)
 
     assert retry.status_code == 409
     assert retry.json()["detail"] == "Operation already processed"
@@ -783,3 +783,22 @@ def test_amount_conversion_rejects_non_finite_or_non_positive_values(amount):
         to_minor_units(Decimal(amount))
 
     assert exc.value.status_code == 422
+
+
+
+def test_wallet_input_is_trimmed(client):
+    response = client.post(
+        "/wallets",
+        json={"wallet_id": "  trimmed-wallet  ", "owner": "  demo owner  "},
+    )
+    assert response.status_code == 200
+    assert response.json()["wallet_id"] == "trimmed-wallet"
+    assert response.json()["owner"] == "demo owner"
+
+
+def test_document_rejects_blank_content(client):
+    response = client.post(
+        "/knowledge/documents",
+        json={"title": "Blank", "content": "   "},
+    )
+    assert response.status_code == 422
